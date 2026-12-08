@@ -313,7 +313,7 @@ async def run_preflight(app):
     """(preflight.Context, [Result.as_dict()]) for the page."""
     cfg = app.cfg
     ctx = preflight.Context(
-        advertise_host=cfg.advertise_host, ports=[p for p in app.ports if (p[0], p[1]) not in app.held],
+        advertise_host=cfg.advertise_host, broker_port=cfg.broker_port, ports=[p for p in app.ports if (p[0], p[1]) not in app.held],
         dns_names=dns_names(cfg), cert_file=cfg.tls_cert_file, key_file=cfg.tls_key_file,
         broker_stats=None if app.setup_mode else BrokerStats(app), mqtt_probe=mqtt_probe(cfg),
         entity_owner=entity_owner(cfg, app.broker.did), hub=HubCheck(app) if app.hub is not None else None)
