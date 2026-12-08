@@ -116,6 +116,8 @@ def test_bind_table_host_network_and_test_host(monkeypatch):
     monkeypatch.setattr(entry.preflight, "is_local", lambda ip: False)
     assert entry.binds(cfg, None)["web"] == ["127.0.0.1"]  # not on HAOS: loopback only
     assert set(entry.binds(cfg, "127.0.0.1").values()) == {"127.0.0.1"}
+    b = entry.binds(wcfg(bind_host="0.0.0.0"), None)  # advertise_host forwarded to this host
+    assert (b["api"], b["uploads"], b["dns"], b["broker"]) == ("0.0.0.0", "0.0.0.0", "0.0.0.0", None)
 
 
 def test_dns_names():
@@ -510,6 +512,9 @@ def test_ports_list_follows_options():
     assert (13267, "tcp", ADV) in ports and (8883, "tcp", "") in ports and (20002, "udp", ADV) in ports
     assert (18080, "tcp", "127.0.0.1") in ports and (53, "udp", ADV) in ports
     assert entry.port_list(wcfg(web_port=8099, hub=True), setup_mode=True) == [(8099, "tcp", "127.0.0.1")]
+    ports = entry.port_list(wcfg(bind_host="0.0.0.0", upload_http_port=19980, dns="on", integration_api=True,
+                                 api_port=13267), setup_mode=False)
+    assert {(19980, "tcp", "0.0.0.0"), (13267, "tcp", "0.0.0.0"), (53, "udp", "0.0.0.0")} <= set(ports)
 
 
 async def fake_supervisor(seen, status=200):

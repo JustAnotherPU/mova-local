@@ -25,6 +25,7 @@ def _opt(kind, default=_REQUIRED, secret=False):
 class Config:
     # PHASE2 D1: optional; empty starts the add-on in setup mode (slice W)
     advertise_host: str = _opt("str?", "")
+    bind_host: str = _opt("str?", "")  # "" = advertise_host; set when this host does not own advertise_host
     tls_cert_file: str = _opt("str?", "")
     tls_key_file: str = _opt("str?", "")
     # robot and integration identity

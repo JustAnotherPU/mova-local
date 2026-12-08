@@ -147,6 +147,11 @@ def test_advertise_host_fail(host, outcome):
     assert (r.id, r.ok, r.outcome) == ("advertise_host", False, outcome)
 
 
+def test_advertise_host_forwarded_passes_with_bind_host():
+    r = run(pf.check_advertise_host("192.0.2.1", bind_host="0.0.0.0"))
+    assert (r.ok, r.outcome) == (True, "ok") and "0.0.0.0" in r.message
+
+
 def test_advertise_host_unset_suggests_discovered(monkeypatch):
     monkeypatch.setattr(pf, "discover_advertise_host", lambda: "192.0.2.10")
     r = run(pf.check_advertise_host(""))

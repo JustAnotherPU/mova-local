@@ -138,6 +138,7 @@ Option names are proposals. Defaults are the values that work for this robot.
 | Option | Type | Default | Purpose |
 |---|---|---|---|
 | `advertise_host` | str? | `""` | `<HA_IP>`, reachable by the robot; used in `bindDomain`, upload URLs and the DNS answers. Empty = the primary address from the Supervisor's network info, else the default-route address (shown on the setup page) |
+| `bind_host` | str? | `""` | bind address of the uploads, API and DNS listeners instead of `advertise_host`. Set it (e.g. `0.0.0.0`) when the robot reaches this host through a port forward, or the add-on runs as a container on a bridge network, so `advertise_host` is not an address of this host |
 | `broker_port` | port | `19974` | robot MQTT (TLS); also the port in `bindDomain` |
 | `api_port` | port | `13267` | integration HTTPS API |
 | `upload_http_port` | port | `19980` | robot uploads, plain HTTP |
