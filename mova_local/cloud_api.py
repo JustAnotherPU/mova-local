@@ -16,6 +16,7 @@ from .broker import RobotOffline
 from .guard import RELAY, Denied
 from .photos import Photos
 from .robot import RobotError
+from .uploads import is_live_object
 
 log = logging.getLogger(__name__)
 
@@ -214,7 +215,7 @@ class CloudApi:
         name = name.lstrip("/")
         host = req.headers.get("host", "")
         if not _HOST.fullmatch(host):  # inferred: a bad Host header falls back to the integration's API name
-            host = f"{self.cfg.region}.iot.mova-tech.com:{self.cfg.api_port}"
+            host = f"{self.cfg.region}.{self.cfg.api_domain}:{self.cfg.api_port}"
         t = int(self._clock()) + DOWNLOAD_TTL
         # the URL must already hold a "?": the integration appends &current=<ts> (§3.9)
         return ok(f"https://{host}/files/{name}?Expires={t}&obj={name}")
@@ -228,7 +229,14 @@ class CloudApi:
         if path is None:
             return 404, {"error": "not found"}, {}
         # shortcut: whole file in memory; map files are small, stream it if large files are ever served here
-        return 200, path.read_bytes(), {}
+        data = path.read_bytes()
+        if is_live_object(name):
+            # PROTOCOL §4.5 step 3: the same map id as the pushed 6.1 frames, or the integration drops one source
+            try:
+                data = self.forward.with_saved_map_id(data.decode()).encode()
+            except ValueError:  # not text: served as stored
+                pass
+        return 200, data, {}
 
     # §3.11, §7
     async def _device_file(self, req):

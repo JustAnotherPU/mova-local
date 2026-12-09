@@ -247,7 +247,12 @@ def test_did_persisted(store, tmp_path):
     assert Store(tmp_path).did() == DID
 
 
-@pytest.mark.parametrize("bad", ["unknown", "", "12/3", "1#"])
+def test_negative_did_persisted(store, tmp_path):
+    store.set_did("-1234567890")  # issue #1
+    assert Store(tmp_path).did() == "-1234567890"
+
+
+@pytest.mark.parametrize("bad", ["unknown", "", "12/3", "1#", "-", "--1", "1-2"])
 def test_r7_did_rejects_placeholder_and_junk(store, bad):
     with pytest.raises(ValueError):
         store.set_did(bad)
@@ -304,3 +309,11 @@ def test_last_firmware_survives_a_restart(tmp_path):
     s.remember_firmware(None)  # an unknown version never erases the last one
     s.remember_firmware("bad\nvalue")
     assert Store(tmp_path).last_firmware() == "4.3.9_4676"
+
+
+def test_tracked_parts_survive_a_restart(tmp_path):
+    s = Store(tmp_path)
+    assert s.tracked_parts() == set()
+    s.remember_tracked_parts({"wheel", "main_brush"})
+    s.remember_tracked_parts({"bad name", "x\ny"})  # never written
+    assert Store(tmp_path).tracked_parts() == {"wheel", "main_brush"}

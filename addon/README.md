@@ -40,7 +40,9 @@ Block the robot from the internet in your router. Real-time video needs this: wh
 - `integration_host`: leave empty unless Home Assistant cannot reach `advertise_host`, as with a port forward that only the robot passes through. It is the broker address the Tasshack integration is given, and the address its API name resolves to; empty = `advertise_host`.
 - `tls_cert_file`, `tls_key_file`: see above.
 - `device_id`: the robot's DID. If you leave it empty, the add-on learns it the first time the robot connects and keeps it.
+- `vendor`: the cloud the robot was paired with, `mova` (default) or `dreame`. A Dreame robot also needs `broker_port` 19973 and its own `device_model` and `device_name`.
 
+- `device_name`: default `MOVA V50 Ultra`. Home Assistant builds the entity IDs from it when the entities are first published, so set it to your model before the first start.
 - `mqtt_host`, `mqtt_port`, `mqtt_username`, `mqtt_password`: Home Assistant's MQTT broker, where the entities are published. Leave `mqtt_host` empty to use the Mosquitto broker add-on: the add-on asks the Supervisor for it at start. With no broker the add-on publishes no entities.
 - `hub`: run the real-time video hub inside the add-on (needs `tx_product_key`, `tx_device_name`, `tx_device_secret` and `camera_pin`). `rt_url` can then stay empty. The robot sends no real-time video while Do Not Disturb is on, and after a restart of this add-on video comes back in two to six minutes.
 - `map_destructive`: off by default. It turns on map merge, split, delete, restore and remapping on the map page. Each one takes a backup of the map first. Restore, merge, split, remapping (with multi-floor on) and map delete were tested on a real robot. Write down the per-room settings and the cleaning order first: they were cleared once during these tests and had to be set again.
