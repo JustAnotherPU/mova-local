@@ -58,9 +58,7 @@ EDIT_REFRESH_DELAY = 2.0  # [inferred]: s after a 6/2 reply, so the frame asked 
 _HUB_DEFAULTS = {f.name: f.default for f in dataclasses.fields(hub.HubConfig) if f.default is not dataclasses.MISSING}
 HUB_PORTS = ((_HUB_DEFAULTS["mqtt_port"], "tcp"), (_HUB_DEFAULTS["stun_port"], "udp"), (_HUB_DEFAULTS["flv_port"], "tcp"))
 HUB_RT_URL = f"http://127.0.0.1:{_HUB_DEFAULTS['flv_port']}/live.flv"  # H1: rt_url default with the built-in hub
-# DNS names (PROTOCOL §1, VIDEO §5.3). The robot's MQTT shard is the documented default [unverified]: the built-in
-# DNS log (seen()) shows the name a robot really asks for.
-ROBOT_SHARD = "20000"
+# DNS names of the video stack (VIDEO §5.3)
 STUN_NAMES = ("stun.iotcloud.tencentiotcloud.com", "stun.iotcloud.tencentdevices.com", "iot-stun.tencentiotcloud.com")
 GATEWAY_NAME = "ap-singapore.gateway.iotvideo.tencentcs.com"
 
@@ -76,9 +74,9 @@ def binds(cfg, host):
 
 
 def dns_names(cfg):
-    names = [f"{ROBOT_SHARD}.mt.{cfg.region}.iot.mova-tech.com"]
+    names = [f"{cfg.robot_shard}.mt.{cfg.region}.{cfg.api_domain}"]
     if cfg.integration_api:
-        names.append(f"{cfg.region}.iot.mova-tech.com")
+        names.append(f"{cfg.region}.{cfg.api_domain}")
     if cfg.hub and cfg.tx_product_key:
         names += [f"{cfg.tx_product_key.lower()}.ap-bangkok.iothub.tencentdevices.com", *STUN_NAMES, GATEWAY_NAME]
     return names
