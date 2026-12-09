@@ -49,7 +49,6 @@ async def app_ctx(tls_files, tmp_path, robot=True, **kw):
         await stop(app)
 
 
-
 def test_bind_domain_prefers_integration_host(tls_files):
     def record(**kw):
         api = CloudApi(cfg(tls_files, broker_port=19974, **kw), SimpleNamespace(did=DID),
@@ -57,6 +56,7 @@ def test_bind_domain_prefers_integration_host(tls_files):
         return api.device_record()["bindDomain"]
     assert record() == "192.0.2.10:19974"
     assert record(integration_host="198.51.100.5") == "198.51.100.5:19974"
+
 
 async def api(port, path, body=None, form=None):
     raw = form.encode() if form is not None else dumps(body if body is not None else {})
