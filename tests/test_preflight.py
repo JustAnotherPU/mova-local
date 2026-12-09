@@ -152,6 +152,13 @@ def test_advertise_host_forwarded_passes_with_bind_host():
     assert (r.ok, r.outcome) == (True, "ok") and "0.0.0.0" in r.message
 
 
+def test_advertise_host_forwarded_fails_with_a_foreign_bind_host_or_the_hub():
+    r = run(pf.check_advertise_host("192.0.2.1", bind_host="198.51.100.7"))
+    assert (r.ok, r.outcome) == (False, "bind_not_local")
+    r = run(pf.check_advertise_host("192.0.2.1", bind_host="0.0.0.0", hub=True))
+    assert (r.ok, r.outcome) == (False, "hub_needs_local") and "STUN" in r.message
+
+
 def test_advertise_host_unset_suggests_discovered(monkeypatch):
     monkeypatch.setattr(pf, "discover_advertise_host", lambda: "192.0.2.10")
     r = run(pf.check_advertise_host(""))

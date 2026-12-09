@@ -209,7 +209,7 @@ def default_gateway(route_table="/proc/net/route"):
     return None
 
 
-async def check_advertise_host(host, bind_host=""):
+async def check_advertise_host(host, bind_host="", hub=False):
     def fail(outcome, msg, **detail):
         return Result("advertise_host", False, outcome, msg, detail)
     if not host:
@@ -227,6 +227,15 @@ async def check_advertise_host(host, bind_host=""):
     except OSError as e:
         return fail("bind_error", f"{host} could not be tested", errno=errno.errorcode.get(e.errno, str(e.errno)))
     if not local and bind_host:  # a port forward or a bridge container: the robot reaches us through it
+        try:
+            bind_ok = bind_host == "0.0.0.0" or is_local(bind_host)
+        except OSError:
+            bind_ok = False
+        if not bind_ok:
+            return fail("bind_not_local", f"bind_host {bind_host} is not an address of this machine")
+        if hub:
+            return fail("hub_needs_local", f"{host} is not an address of this machine, and the built-in hub's STUN "
+                                           "port binds advertise_host: real-time video needs it local")
         return Result("advertise_host", True, "ok",
                       f"{host} is not an address of this machine; listening on {bind_host}", {})
     if not local:
@@ -505,7 +514,7 @@ async def run_all(ctx):
             return await check_python(getattr(hub, "psk_self_test", None))
         jobs.append(("python_psk", python_psk()))
     jobs.append(("ports", check_ports(ctx.ports)))
-    jobs.append(("advertise_host", check_advertise_host(ctx.advertise_host, ctx.bind_host)))
+    jobs.append(("advertise_host", check_advertise_host(ctx.advertise_host, ctx.bind_host, ctx.hub is not None)))
     if ctx.dns_names:
         jobs.append(("dns", check_dns(ctx.resolver or default_gateway(), ctx.dns_names, ctx.expected_ip or ctx.advertise_host,
                                       port=ctx.dns_port, timeout=ctx.dns_timeout, overrides=ctx.dns_overrides)))
