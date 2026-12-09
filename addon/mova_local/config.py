@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 _REQUIRED = object()
 _TOPIC_UNSAFE = re.compile(r"[/+#\x00]")
-_DID = re.compile(r"[0-9]+")
+_DID = re.compile(r"-?[0-9]+")  # a DID can be negative (issue #1)
 _HOST_PORT = re.compile(r"[A-Za-z0-9.-]+:([0-9]{1,5})")  # hub_passthrough: host:port (PHASE2 C4)
 # The vendor cloud the robot and the integration were paired with (PROTOCOL §1): (API domain, robot shard, discovery
 # manufacturer). API host <region>.<domain>, robot broker <shard>.mt.<region>.<domain>. The built-in DNS log (seen())
