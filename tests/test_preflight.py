@@ -265,6 +265,13 @@ def test_dns_wrong_answer():
     assert r.detail["answers"] == ["198.51.100.7"] and r.detail["expected"] == EXPECTED
 
 
+def test_dns_override_expects_its_own_answer():
+    other = "198.51.100.5"
+    (r,) = run(_with_resolver({}, lambda port: pf.check_dns("127.0.0.1", [NAME], EXPECTED, port=port, timeout=0.3,
+                                                             overrides={NAME: other}), other))
+    assert (r.ok, r.detail["expected"]) == (True, other)
+
+
 @pytest.mark.parametrize("mode,outcome", [
     ("nxdomain", "nxdomain"), ("silent", "timeout"), ("garbage", "bad_reply"), ("refused", "server_error"),
     ("empty", "wrong_answer"),
@@ -564,7 +571,7 @@ def test_run_all_never_raises(monkeypatch):
 def test_run_all_resolver_defaults_to_gateway(monkeypatch):
     seen = {}
 
-    async def fake_dns(resolver, names, expected, port=53, timeout=2.0):
+    async def fake_dns(resolver, names, expected, port=53, timeout=2.0, overrides=None):
         seen["resolver"], seen["expected"] = resolver, expected
         return []
     monkeypatch.setattr(pf, "default_gateway", lambda: "192.0.2.1")

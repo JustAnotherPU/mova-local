@@ -85,6 +85,13 @@ def dns_names(cfg):
     return names
 
 
+def dns_overrides(cfg):
+    """The API name answers `integration_host`: that option exists because Home Assistant cannot reach advertise_host."""
+    if not (cfg.integration_api and cfg.integration_host):
+        return {}
+    return {f"{cfg.region}.iot.mova-tech.com": cfg.integration_host}
+
+
 def port_list(cfg, setup_mode):
     """(port, proto, bind host) of the listeners this start will open (D5 ports check); port 0 = any, left out."""
     adv = cfg.advertise_host
@@ -316,7 +323,7 @@ async def run_preflight(app):
     cfg = app.cfg
     ctx = preflight.Context(
         advertise_host=cfg.advertise_host, ports=[p for p in app.ports if (p[0], p[1]) not in app.held],
-        bind_host=cfg.bind_host, dns_names=dns_names(cfg), cert_file=cfg.tls_cert_file, key_file=cfg.tls_key_file,
+        bind_host=cfg.bind_host, dns_names=dns_names(cfg), dns_overrides=dns_overrides(cfg), cert_file=cfg.tls_cert_file, key_file=cfg.tls_key_file,
         broker_stats=None if app.setup_mode else BrokerStats(app), mqtt_probe=mqtt_probe(cfg),
         entity_owner=entity_owner(cfg, app.broker.did), hub=HubCheck(app) if app.hub is not None else None)
     busy = app.camera.viewers > 0
@@ -357,7 +364,8 @@ class SetupRoutes:
             if loop.time() - self.at >= PREFLIGHT_PERIOD:
                 _, self.results = await run_preflight(self.app)
                 self.at = loop.time()
-        return 200, {"ok": True, "checks": self.results, "dns_names": dns_names(self.app.cfg)}, {}
+        return 200, {"ok": True, "checks": self.results, "dns_names": dns_names(self.app.cfg),
+                     "dns_overrides": dns_overrides(self.app.cfg)}, {}
 
     async def _map_request(self, ctx, req, body):
         if body:
@@ -412,7 +420,7 @@ async def _restart_hub(app, ip, bind):
 
 async def start_dns(cfg, names, bind):
     try:
-        return await dnsd.start(names, cfg.advertise_host, bind), None
+        return await dnsd.start(names, cfg.advertise_host, bind, overrides=dns_overrides(cfg)), None
     except (OSError, ValueError) as e:  # port 53 taken, or no IPv4 advertise_host: the add-on stays up
         log.error("built-in DNS not started: %s", type(e).__name__)
         return None, type(e).__name__

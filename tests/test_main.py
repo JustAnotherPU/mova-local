@@ -89,8 +89,8 @@ def fakes(monkeypatch):
         return FakeHub(cfg, secret, log)
 
     class FakeDns:
-        def __init__(self, names, answer_ip, bind):
-            self.names, self.answer_ip, self.bind = list(names), answer_ip, bind
+        def __init__(self, names, answer_ip, bind, overrides=None):
+            self.names, self.answer_ip, self.bind, self.overrides = list(names), answer_ip, bind, overrides
 
         def seen(self):
             return ["a.example.test"]
@@ -98,9 +98,9 @@ def fakes(monkeypatch):
         def stop(self):
             log.append(("dns stop",))
 
-    async def dns_start(names, answer_ip, bind, port=53):
+    async def dns_start(names, answer_ip, bind, port=53, overrides=None):
         log.append(("dns start", answer_ip, bind))
-        return FakeDns(names, answer_ip, bind)
+        return FakeDns(names, answer_ip, bind, overrides)
 
     monkeypatch.setattr(entry.hub, "start_embedded", start_embedded)
     monkeypatch.setattr(entry.dnsd, "start", dns_start)
@@ -126,6 +126,13 @@ def test_dns_names():
     names = entry.dns_names(wcfg(hub=True, tx_product_key=PK, integration_api=True))
     assert "eu.iot.mova-tech.com" in names and f"{PK.lower()}.ap-bangkok.iothub.tencentdevices.com" in names
     assert set(entry.STUN_NAMES) <= set(names) and entry.GATEWAY_NAME in names and len(names) == len(set(names))
+
+
+def test_dns_overrides_give_the_api_name_integration_host():
+    assert entry.dns_overrides(wcfg(integration_api=True)) == {}
+    assert entry.dns_overrides(wcfg(integration_host="198.51.100.5")) == {}  # no API, no API name
+    assert entry.dns_overrides(wcfg(integration_api=True, integration_host="198.51.100.5")) == {
+        "eu.iot.mova-tech.com": "198.51.100.5"}
 
 
 def test_primary_ipv4_from_supervisor_network_info():
