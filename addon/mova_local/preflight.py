@@ -236,9 +236,9 @@ async def check_advertise_host(host, bind_host="", hub=False):
             bind_ok = False
         if not bind_ok:
             return fail("bind_not_local", f"bind_host {bind_host} is not an address of this machine")
-        if hub:
+        if hub and bind_host == "0.0.0.0":
             return fail("hub_needs_local", f"{host} is not an address of this machine, and the built-in hub's STUN "
-                                           "port binds advertise_host: real-time video needs it local")
+                                           "port needs one address to bind: set bind_host to this machine's address")
         return Result("advertise_host", True, "ok",
                       f"{host} is not an address of this machine; listening on {bind_host}", {})
     if not local:

@@ -22,8 +22,8 @@ READ_TIMEOUT = 20.0  # inferred: the puller stops itself after 15 s without data
 
 
 def puller(cfg, info, agent_port):
-    return [sys.executable, "-m", "mova_local.hub.xnet", "live", info, f"{cfg.stun_ips[0]}:{agent_port}",
-            cfg.product_key, cfg.device_name]
+    agent = f"{cfg.bind_ip or cfg.stun_ips[0]}:{agent_port}"
+    return [sys.executable, "-m", "mova_local.hub.xnet", "live", info, agent, cfg.product_key, cfg.device_name]
 
 
 class Flv:
