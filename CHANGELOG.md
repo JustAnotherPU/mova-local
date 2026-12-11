@@ -2,6 +2,10 @@
 
 Earlier versions, from 0.1.6 (public on 5 December 2026), are in the git history.
 
+## 0.3.15
+
+The near-live playlist no longer serves old clips. When the robot stops recording (for example after a reboot, before its camera is ready again), the add-on used to keep answering the playlist with the last clips it had, so the camera showed an old picture as live. It now drops them, and the camera shows an error until new clips come in. Reported in [#14](https://github.com/JustAnotherPU/mova-local-ha/issues/14).
+
 ## 0.3.14
 
 New option `hub_gateway`: the hub answers the robot's Tencent gateway calls itself, so a robot that won't start video without `ap-singapore.gateway.iotvideo.tencentcs.com` (the Dreame X50 Ultra EU, [PR #13](https://github.com/JustAnotherPU/mova-local-ha/pull/13)) no longer needs internet access for it. The hub switches the robot's video SDK to its plain-HTTP gateway mode over MQTT and answers on port 80. `reset` switches it back before you return the robot to the vendor cloud. Off by default; the V50 doesn't need it. The robot saves the setting, so set `reset` (or `off`) and let it connect once before you uninstall, change the hub's IP or go back to the cloud. Run on a MOVA V50: with `on` the robot took the setting and real-time video played, and `off` then put it back on the Tencent gateway. Also run against the V50's video SDK in an emulator. Not yet run on an X50 ([docs/VIDEO.md §5.8](docs/VIDEO.md)).

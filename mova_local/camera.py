@@ -632,6 +632,7 @@ class Camera:
         if self._changing:
             raise Busy("a camera PIN change is in progress")
         if not self.running:
+            self._reset()  # segments of an earlier loop are old: the playlist must wait for this loop's first one
             self._task = asyncio.get_running_loop().create_task(self._loop())
 
     async def stop(self):
@@ -817,6 +818,12 @@ class Camera:
                 f.unlink()
         self.segments, self._seq, self._offset, self.error = [], 0, 0.0, None
 
+    def _drop_segments(self):
+        """A failed loop leaves nothing to play: a player must never show an old picture as live (issue #14)."""
+        for seq, _ in self.segments:
+            (self.live / f"s{seq}.ts").unlink(missing_ok=True)
+        self.segments = []
+
     def _name(self):
         ms = max(int(self._wall() * 1000), self._last_name + 1)  # never reuse a name, even within one ms
         self._last_name = ms
@@ -854,6 +861,7 @@ class Camera:
         except (ClipFailed, *CALL_ERRORS) as e:
             self.error = str(e)[:200]
             log.warning("clip loop stopped: %s", self.error)
+            self._drop_segments()
         finally:
             await self._interupt(session)  # never leave the robot recording (§4.1 step 4)
 

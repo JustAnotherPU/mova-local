@@ -74,7 +74,7 @@ The loop runs while viewers poll. Constants [observed]:
 - The upload deletes the robot's copy of the clip. That is wanted here: clips are throwaway.
 
 ### 4.3 HTTP endpoints (add-on web port 8099)
-- `GET /api/live/index.m3u8`: mark a viewer hit and start the loop if needed. If there are no segments yet, wait up to 25 s for the first one. Return an HLS v3 playlist with `TARGETDURATION` = longest segment + 1, `MEDIA-SEQUENCE` = index of the first listed segment, and one `EXTINF` per segment [observed].
+- `GET /api/live/index.m3u8`: mark a viewer hit and start the loop if needed. A new loop drops the segments of the last one, and a loop that stops on failed clips drops its own, so the playlist never lists an old clip as live. If there are no segments yet, wait up to 25 s for the first one; if none comes, answer 503 with the error. Return an HLS v3 playlist with `TARGETDURATION` = longest segment + 1, `MEDIA-SEQUENCE` = index of the first listed segment, and one `EXTINF` per segment [observed].
 - `GET /api/live/s<N>.ts`: mark a viewer hit and serve the segment as `video/mp2t`, or 404 [observed].
 - `GET /api/live/status`: `{"running", "segments", "seq", "error"}` [observed].
 
