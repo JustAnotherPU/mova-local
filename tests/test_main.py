@@ -1,5 +1,6 @@
 """Entry point: SIGTERM from the Supervisor must run stop() (R8: final interupt and monitor end)."""
 import asyncio
+import base64
 import os
 import signal
 from types import SimpleNamespace
@@ -531,6 +532,25 @@ def test_ports_list_follows_options():
     ports = entry.port_list(wcfg(bind_host="0.0.0.0", upload_http_port=19980, dns="on", integration_api=True,
                                  api_port=13267), setup_mode=False)
     assert {(19980, "tcp", "0.0.0.0"), (13267, "tcp", "0.0.0.0"), (53, "udp", "0.0.0.0")} <= set(ports)
+    ports = entry.port_list(wcfg(bind_host="192.0.2.50", hub=True, hub_gateway="on", hub_gateway_port=18081),
+                            setup_mode=False)
+    assert {(20002, "udp", "192.0.2.50"), (18081, "tcp", "192.0.2.50")} <= set(ports)
+    ports = entry.port_list(wcfg(bind_host="0.0.0.0", hub=True, hub_gateway="on"), setup_mode=False)
+    assert {(20002, "udp", ADV), (80, "tcp", ADV)} <= set(ports)  # no one address: the hub keeps advertise_host
+
+
+def test_start_hub_passes_bind_host_and_the_gateway_port(monkeypatch):
+    seen = {}
+
+    async def fake(hcfg, secret, mqtt_host=None):
+        seen["cfg"] = hcfg
+    monkeypatch.setattr(entry.hub, "start_embedded", fake)
+    secret = base64.b64encode(bytes(range(32))).decode()
+    base = dict(hub=True, tx_product_key="ABCDEFGHIJ", tx_device_name="dev", tx_device_secret=secret)
+    asyncio.run(entry.start_hub(wcfg(bind_host="192.0.2.50", hub_gateway_port=18081, **base), None))
+    assert (seen["cfg"].bind_ip, seen["cfg"].gateway_port, seen["cfg"].stun_ips) == ("192.0.2.50", 18081, [ADV])
+    asyncio.run(entry.start_hub(wcfg(bind_host="0.0.0.0", **base), None))
+    assert (seen["cfg"].bind_ip, seen["cfg"].gateway_port) == ("", 80)
 
 
 async def fake_supervisor(seen, status=200):
